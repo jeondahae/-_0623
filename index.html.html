@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>학교자율시간 · 수업 생성 대시보드</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --panel:#ffffff; --ink:#1f2430; --sub:#6b7280; --line:#e7eaf1;
+    --shadow:0 6px 20px rgba(31,36,48,.08); --radius:16px;
+    /* 역량별 색상 코딩 */
+    --c-civic:#f97316;     /* 민주시민 - 주황 */
+    --c-eco:#0ea5e9;       /* 생태 - 하늘색 */
+    --c-digital:#84cc16;   /* 디지털 - 연두 */
+    --c-econ:#8b5cf6;      /* 경제금융 - 보라 */
+    --c-career:#ec4899;    /* 진로 - 분홍 */
+    --c-media:#15803d;     /* 매체문해 - 진초록 */
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+       background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;}
+  button{font-family:inherit;cursor:pointer;}
+
+  /* 헤더 (계기교육 스타일: 크고 검정 배경) */
+  header.top{position:sticky;top:0;z-index:30;background:#15171c;
+    display:flex;align-items:center;gap:24px;padding:30px 40px;}
+  .brand{display:flex;align-items:center;gap:16px;}
+  .brand .logo{width:54px;height:54px;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:800;
+    background:linear-gradient(135deg,#6366f1,#0ea5e9);font-size:21px;flex:none;}
+  .brand h1{font-size:30px;margin:0;letter-spacing:-.8px;color:#fff;font-weight:800;}
+  .brand p{margin:5px 0 0;font-size:13.5px;color:#9aa3b2;}
+  .search{flex:1;max-width:480px;margin-left:auto;position:relative;}
+  .search input{width:100%;padding:14px 16px 14px 44px;border:1px solid #34373f;border-radius:12px;
+    font-size:14px;background:#23262d;color:#fff;outline:none;}
+  .search input::placeholder{color:#8b93a3;}
+  .search input:focus{border-color:#6366f1;background:#2a2e36;}
+  .search .ico{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#8b93a3;}
+  .cart-btn{position:relative;border:1px solid #34373f;background:#23262d;color:#fff;border-radius:12px;padding:13px 18px;
+    font-weight:700;font-size:14.5px;display:flex;align-items:center;gap:8px;flex:none;}
+  .cart-btn:hover{background:#2a2e36;}
+  .cart-btn .badge{background:#ef4444;color:#fff;border-radius:20px;font-size:12px;min-width:20px;height:20px;
+    display:grid;place-items:center;padding:0 5px;}
+
+  /* 레이아웃 (단일 컬럼) */
+  .layout{display:block;}
+  main{padding:22px 28px 130px;}
+
+  /* 필터바 */
+  .filters{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;
+    box-shadow:var(--shadow);margin-bottom:20px;}
+  .frow{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+  .frow:last-child{margin-bottom:0;}
+  .frow>span:last-child{display:flex;flex-wrap:wrap;gap:8px;flex:1;}
+  .flabel{font-size:12.5px;font-weight:700;color:var(--sub);width:64px;flex:none;padding-top:8px;}
+  /* 학교자율시간 안내 버튼 (역량 필터 위, 별도 분리) */
+  .guide-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    border:1px solid var(--line);background:#fff;border-radius:12px;padding:15px 18px;
+    font-size:16px;font-weight:800;color:#374151;margin-bottom:16px;transition:.12s;}
+  .guide-btn:hover{border-color:#c7cdd9;background:#f4f6fb;}
+  .guide-btn.on{background:#6366f1;border-color:#6366f1;color:#fff;}
+  /* 역량 카테고리 칩 행 (계기교육 스타일로 상단 배치) */
+  .cat-row{padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line);}
+  .cat-row .chip{font-size:13.5px;padding:8px 15px;font-weight:700;}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:7px 14px;font-size:13px;font-weight:600;
+    color:#4b5563;display:inline-flex;align-items:center;gap:6px;transition:.12s;}
+  .chip:hover{border-color:#c7cdd9;}
+  .chip.on{background:var(--ink);border-color:var(--ink);color:#fff;}
+  .chip .sw{width:10px;height:10px;border-radius:50%;flex:none;}
+  .filter-foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;
+    padding-top:12px;border-top:1px dashed var(--line);}
+  .result-n{font-size:13px;color:var(--sub);}
+  .result-n b{color:var(--ink);}
+  .reset{border:none;background:none;color:#6366f1;font-weight:700;font-size:13px;}
+
+  /* 카드 그리드 */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px;}
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);
+    display:flex;flex-direction:column;transition:transform .12s, box-shadow .12s;}
+  .card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(31,36,48,.13);}
+  .thumb{height:128px;position:relative;display:grid;place-items:center;color:#fff;}
+  .thumb .emoji{font-size:46px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.18));}
+  .thumb .tband{position:absolute;left:0;top:0;height:100%;width:6px;}
+  .thumb .pill{position:absolute;top:12px;right:12px;background:rgba(255,255,255,.92);color:#374151;font-size:11px;
+    font-weight:800;padding:5px 10px;border-radius:20px;}
+  .card-body{padding:16px 17px 14px;display:flex;flex-direction:column;flex:1;}
+  .theme-tag{font-size:11.5px;font-weight:800;letter-spacing:.2px;}
+  .card-body h3{margin:6px 0 6px;font-size:17px;letter-spacing:-.4px;}
+  .tagline{font-size:13px;color:var(--sub);line-height:1.5;margin:0 0 12px;min-height:38px;}
+  .badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+  .badge{font-size:11.5px;font-weight:700;color:#475569;background:#f1f4f9;border-radius:7px;padding:4px 8px;}
+  .badge.accent{background:var(--soft);color:var(--accent);}
+  .mats{font-size:11.5px;color:#94a3b8;font-weight:600;margin:0 0 12px;}
+  .start-hint{font-size:12px;font-weight:700;background:var(--soft);color:var(--accent);border-radius:9px;
+    padding:8px 11px;margin-bottom:12px;display:flex;gap:7px;align-items:center;line-height:1.4;}
+  .card-foot{margin-top:auto;display:flex;gap:8px;}
+  .btn{border-radius:11px;padding:10px 12px;font-size:13.5px;font-weight:700;border:1px solid var(--line);background:#fff;
+    color:#374151;flex:1;text-align:center;}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .btn.primary:hover{filter:brightness(.95);}
+
+  /* 구성 맵 (펼침) */
+  .map{grid-column:1/-1;background:#fff;border:2px solid var(--accent);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:20px 22px;animation:slidein .18s ease;}
+  @keyframes slidein{from{opacity:0;transform:translateY(-6px);}to{opacity:1;}}
+  .map-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:6px;}
+  .map-head .mh-emoji{width:54px;height:54px;border-radius:13px;display:grid;place-items:center;font-size:28px;color:#fff;flex:none;}
+  .map-head h3{margin:0;font-size:20px;}
+  .map-head p{margin:4px 0 0;color:var(--sub);font-size:13.5px;}
+  .map-close{margin-left:auto;border:none;background:#f1f4f9;border-radius:10px;width:34px;height:34px;font-size:17px;color:#6b7280;flex:none;}
+
+  .ops{background:var(--soft);border-radius:13px;padding:14px 16px;margin:16px 0 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+  .ops .ops-txt{flex:1;min-width:240px;}
+  .ops .ops-t{font-size:13px;font-weight:800;color:var(--accent);margin-bottom:4px;}
+  .ops .ops-d{font-size:12.5px;color:#6b7280;}
+  .op{border:1px solid var(--accent);background:#fff;color:var(--accent);border-radius:11px;padding:11px 18px;
+    font-weight:800;font-size:13.5px;white-space:nowrap;}
+  .op:hover{background:var(--accent);color:#fff;}
+
+  .sess-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:11px;}
+  .sess{border:1px solid var(--line);border-radius:12px;padding:13px;display:flex;flex-direction:column;gap:7px;transition:.12s;}
+  .sess:hover{border-color:var(--accent);}
+  .sess.added{border-color:var(--accent);background:var(--soft);}
+  .sess-top{display:flex;align-items:center;gap:8px;}
+  .sno{height:24px;min-width:24px;padding:0 8px;border-radius:8px;background:var(--accent);color:#fff;font-size:11.5px;font-weight:800;
+    display:grid;place-items:center;flex:none;}
+  .sess h4{margin:0;font-size:14px;line-height:1.35;}
+  .sess .goal{font-size:12px;color:var(--sub);line-height:1.45;margin:0;min-height:34px;}
+  .sess-meta{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#94a3b8;font-weight:600;}
+  .rtype{padding:3px 7px;border-radius:6px;background:#f1f4f9;color:#475569;font-weight:700;}
+  .add{margin-top:2px;border:1px solid var(--accent);background:#fff;color:var(--accent);border-radius:9px;
+    padding:7px;font-size:12.5px;font-weight:700;}
+  .add.added{background:var(--accent);color:#fff;}
+  .startflag{font-size:10.5px;font-weight:800;color:var(--accent);background:var(--soft);border-radius:6px;padding:2px 6px;}
+
+  /* 하단 수업구성 바 */
+  .dock{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);
+    box-shadow:0 -8px 24px rgba(31,36,48,.10);padding:14px 28px;display:flex;align-items:center;gap:18px;
+    transform:translateY(110%);transition:transform .2s;}
+  .dock.show{transform:translateY(0);}
+  .dock .sum{font-size:14px;}
+  .dock .sum b{font-size:18px;}
+  .dock .time{font-size:13px;color:var(--sub);}
+  .dock .time b{color:var(--ink);font-size:16px;}
+  .dock .spacer{flex:1;}
+  .dock .ghost{border:1px solid var(--line);background:#fff;border-radius:11px;padding:11px 16px;font-weight:700;font-size:13.5px;color:#6b7280;}
+  .dock .make{border:none;background:linear-gradient(135deg,#6366f1,#0ea5e9);color:#fff;border-radius:11px;
+    padding:12px 22px;font-weight:800;font-size:14.5px;}
+
+  /* 모달 */
+  .modal-bg{position:fixed;inset:0;background:rgba(15,20,30,.5);z-index:60;display:none;place-items:center;padding:20px;}
+  .modal-bg.show{display:grid;}
+  .modal{background:#fff;border-radius:18px;max-width:620px;width:100%;max-height:85vh;overflow:auto;padding:26px 28px;}
+  .modal h3{margin:0 0 4px;font-size:20px;}
+  .modal .msub{color:var(--sub);font-size:13.5px;margin:0 0 18px;}
+  .tl{border-left:2px dashed var(--line);padding-left:18px;margin-left:8px;}
+  .tl-item{position:relative;padding:12px 0;}
+  .tl-item::before{content:"";position:absolute;left:-25px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--accent,#6366f1);border:2px solid #fff;box-shadow:0 0 0 2px var(--accent,#6366f1);}
+  .tl-item .tt{font-size:14.5px;font-weight:700;}
+  .tl-item .td{font-size:12.5px;color:var(--sub);display:flex;gap:10px;margin-top:2px;flex-wrap:wrap;}
+  .tl-empty{color:var(--sub);font-size:14px;text-align:center;padding:30px 0;}
+  .modal-close{float:right;border:none;background:#f1f4f9;border-radius:10px;width:34px;height:34px;font-size:18px;color:#6b7280;}
+  .rm{border:none;background:none;color:#ef4444;font-size:12px;font-weight:700;cursor:pointer;margin-left:auto;}
+  .total-line{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;font-size:15px;}
+  .total-line b{font-size:19px;}
+  .plan-note{margin-top:12px;font-size:12.5px;color:var(--sub);background:#f8fafc;border-radius:10px;padding:11px 13px;line-height:1.5;}
+
+  .empty{grid-column:1/-1;text-align:center;color:var(--sub);padding:60px 0;font-size:15px;}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo">자율</div>
+    <div><h1>초등학교 학교자율시간 수업 생성기</h1><p>역량으로 고르고 프로젝트로 시작하는 우리 반 맞춤 수업 구성</p></div>
+  </div>
+  <div class="search">
+    <span class="ico">🔍</span>
+    <input id="q" type="text" placeholder="역량·주제·프로젝트로 검색 (예: 환경, 창업, 인공지능, 뉴스)">
+  </div>
+  <button class="cart-btn" onclick="openCart()">🧺 수업 구성<span class="badge" id="cartCount">0</span></button>
+</header>
+
+<div class="layout">
+  <main>
+    <div class="filters">
+      <button class="guide-btn" id="guideBtn" onclick="selectCat('guide')">📘 학교자율시간 안내</button>
+      <div class="frow cat-row"><span class="flabel">역량</span><span id="fCat"></span></div>
+      <div class="frow"><span class="flabel">학년군</span><span id="fGrade"></span></div>
+      <div class="frow"><span class="flabel">차시 분량</span><span id="fVol"></span></div>
+      <div class="frow"><span class="flabel">자료 유형</span><span id="fType"></span></div>
+      <div class="filter-foot">
+        <span class="result-n">주제 <b id="rcount">0</b>개</span>
+        <button class="reset" onclick="resetFilters()">필터 초기화</button>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+
+<div class="dock" id="dock">
+  <div class="sum">담은 프로젝트 <b id="dCount">0</b>개</div>
+  <div class="time">총 <b id="dSes">0차시</b> · 약 <b id="dTime">0시간</b></div>
+  <div class="spacer"></div>
+  <button class="ghost" onclick="clearCart()">비우기</button>
+  <button class="ghost" onclick="openCart()">목록 보기</button>
+  <button class="make" onclick="openTimetable()">📅 운영 계획 생성</button>
+</div>
+
+<!-- 장바구니 모달 -->
+<div class="modal-bg" id="cartModal" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('cartModal')">✕</button>
+    <h3>나의 수업 구성</h3>
+    <p class="msub">담은 프로젝트를 확인하고 수업을 구성하세요. 프로젝트는 자유롭게 빼거나 더할 수 있어요.</p>
+    <div id="cartList"></div>
+  </div>
+</div>
+
+<!-- 운영 계획 모달 -->
+<div class="modal-bg" id="ttModal" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('ttModal')">✕</button>
+    <h3>📅 학교자율시간 운영 계획</h3>
+    <p class="msub">담은 순서대로 프로젝트 운영 흐름을 구성했어요. 그대로 운영 계획으로 활용하거나 인쇄하세요.</p>
+    <div id="ttBody"></div>
+  </div>
+</div>
+
+<script>
+/* ---------- 역량(주제) 정의 ---------- */
+const THEMES = [
+  {id:"guide",  name:"학교자율시간 안내", short:"📘 안내", hex:"#6366f1", soft:"#eef0fe", emoji:"📘", guide:true},
+  {id:"civic",  name:"민주시민 자질을 갖추어요", short:"민주시민", hex:"#f97316", soft:"#fff1e6", emoji:"🤝"},
+  {id:"eco",    name:"생태 감수성을 길러요",     short:"생태",     hex:"#0ea5e9", soft:"#e6f6fe", emoji:"🌱"},
+  {id:"digital",name:"디지털 소양을 키워요",     short:"디지털",   hex:"#84cc16", soft:"#f1fbe3", emoji:"💻"},
+  {id:"econ",   name:"경제·금융 감각을 깨워요",  short:"경제금융", hex:"#8b5cf6", soft:"#f3eefe", emoji:"💰"},
+  {id:"career", name:"나의 진로를 개척해요",     short:"진로",     hex:"#ec4899", soft:"#fdeaf4", emoji:"🚀"},
+  {id:"media",  name:"매체로 문해력을 길러요",   short:"매체문해", hex:"#15803d", soft:"#e6f4ec", emoji:"📰"},
+];
+const themeMap = Object.fromEntries(THEMES.map(t=>[t.id,t]));
+
+/* ---------- 프로젝트 패키지 데이터 (엠티처 초등 학교자율시간 주제표 2026.06.05 기준) ----------
+   구조: 역량 → 프로젝트 패키지(대주제, 총 차시) → 하위 프로젝트 3개(차시·설명)            */
+const PACKAGES = [
+/* === 민주시민 === */
+{id:"civic-a",theme:"civic",title:"바람직한 공동체 만들기",total:33,
+ character:"더불어 살아가는 민주시민이 되기 위한, 공동체 만들기 프로젝트",items:[
+  {name:"나와 너, 함께 행복한 우리",ses:11,desc:"더불어 살아가는 ‘함께’의 의미를 배웁니다."},
+  {name:"내가 속한 공동체 들여다보기",ses:11,desc:"다양성에 대해 알아보고, 공존의 삶을 위한 태도를 배웁니다."},
+  {name:"바람직한 공동체 만들기",ses:11,desc:"규칙의 필요성을 이해하고, 함께 공동체를 위한 규칙을 세웁니다."}]},
+{id:"civic-b",theme:"civic",title:"우리 학교를 특별하게",total:28,
+ character:"더불어 살아가는 민주시민이 되기 위한, 학교 개선 프로젝트",items:[
+  {name:"우리 학교 특별시",ses:10,desc:"특별한 우리가 모여 더 좋은 학교를 만드는 방법을 생각해 봅니다."},
+  {name:"모두를 위한 학교",ses:10,desc:"우리 학교의 문제점을 파악하고, 해결 방안을 탐색해 봅니다."},
+  {name:"우리가 상상하는 학교 만들기",ses:8,desc:"우리 학교에 필요한 가치를 탐색하고, 모두가 원하는 학교를 표현해 봅니다."}]},
+/* === 생태 === */
+{id:"eco-a",theme:"eco",title:"우리 주변 생태계 지키기",total:31,
+ character:"자연과 인간의 지속가능한 삶을 위한, 동네 생태계 보호 프로젝트",items:[
+  {name:"무심코 버려지는 쓰레기를 찾아라",ses:12,desc:"쓰레기 문제의 심각성을 인식하고, 해결 방법을 알아봅니다."},
+  {name:"사라져 가는 식물 생태계를 구해 줘!",ses:10,desc:"식물과 생명을 존중하는 마음을 갖고 보호하는 태도를 기릅니다."},
+  {name:"동물의 소중한 보금자리를 지켜 줘!",ses:9,desc:"사람과 동물이 지구에서 함께 살아가기 위한 방안을 생각해 봅니다."}]},
+{id:"eco-b",theme:"eco",title:"지구 환경 지키기",total:31,
+ character:"자연과 인간의 지속가능한 삶을 위한, 지구 보호 프로젝트",items:[
+  {name:"우리의 푸른 바다를 지켜 줘",ses:11,desc:"생명의 보고인 푸른 바다를 지키기 위한 방법을 함께 탐색해 봅니다."},
+  {name:"미세먼지는 왜?",ses:8,desc:"미세먼지의 원인과 영향을 알아보고, 줄이기 위한 방법을 실천합니다.",fixed:true},
+  {name:"우리가 지키는 생물 다양성",ses:12,desc:"생물 다양성의 의미와 중요성을 이해하고 환경 보호를 실천해 봅니다."}]},
+/* === 디지털 === */
+{id:"digital-a",theme:"digital",title:"디지털과 친해지기",total:32,
+ character:"디지털 리터러시 역량을 기르는, 디지털 창작 프로젝트",items:[
+  {name:"현명한 디지털 생활자 되기",ses:10,desc:"스스로의 디지털 습관을 돌아보고 디지털 기기를 올바로 사용하는 습관을 가집니다."},
+  {name:"우리만의 작품 만들기",ses:14,desc:"디지털 도구를 활용하여 다양한 창작 활동을 해 봅니다."},
+  {name:"ON&OFF 함께 친절한 세상",ses:8,desc:"디지털 세상에서 지켜야 할 예절과 미덕에 대해 알아보고 실천합니다."}]},
+{id:"digital-b",theme:"digital",title:"디지털 현명하게 활용하기",total:30,
+ character:"디지털 리터러시 역량을 기르는, 인공지능 활용 프로젝트",items:[
+  {name:"인공지능과 친구 되기",ses:10,desc:"인공지능에 대해 알아보고 생성형 AI를 활용하는 다양한 서비스와 이용법을 알아봅니다."},
+  {name:"나만의 이야기책 만들기",ses:12,desc:"생성형 AI를 활용하여 글 쓰기, 그림 그리기, 작곡하기, 쇼츠 만들기 등의 창작 활동을 합니다."},
+  {name:"ON&OFF 함께 진실한 세상",ses:8,desc:"디지털 세상에서 정보를 비판적으로 받아들이는 주체성을 기릅니다."}]},
+/* === 경제·금융 === */
+{id:"econ-a",theme:"econ",title:"합리적으로 판단하고 선택해요",total:30,
+ character:"‘경제금융교육연구회’와 함께하는, 경제 습관 기르기 프로젝트",items:[
+  {name:"합리적으로 선택하고 소비하기",ses:10,desc:"생활 속 선택 상황에서 합리적으로 선택하고 현명한 소비 계획을 세웁니다."},
+  {name:"현명하게 투자하기",ses:10,desc:"투자의 필요성을 깨닫고 다양한 투자 방법을 알아봅니다."},
+  {name:"계획적으로 돈 관리하기",ses:10,desc:"생애 다양한 돈 관련 중요 순간을 알고, 계획적인 돈 관리를 실천합니다."}]},
+{id:"econ-b",theme:"econ",title:"모두를 위해 서로 교류해요",total:30,
+ character:"‘경제금융교육연구회’와 함께하는, 교류와 창업 실천 프로젝트",items:[
+  {name:"교류의 힘, 세상을 연결하다",ses:10,desc:"교류의 가치를 이해하고 적극적인 자세로 교류를 실천합니다."},
+  {name:"나만의 아이디어로 창업하기",ses:10,desc:"기업가 정신을 바탕으로 창의적이고 구체적인 창업 계획을 세웁니다."},
+  {name:"우리만의 마케팅",ses:10,desc:"소비자에게 효과적으로 도달할 수 있는 마케팅 전략을 세웁니다."}]},
+/* === 진로 === */
+{id:"career-a",theme:"career",title:"나의 꿈과 길 찾기",total:32,
+ character:"나의 관심과 강점을 실천으로 연결하기 위한, 나의 꿈 찾기 프로젝트",items:[
+  {name:"나의 보물 상자 만들기",ses:9,desc:"나를 이해하고 강점과 흥미를 탐색하여 나에게 맞는 진로 방향을 찾아봅니다."},
+  {name:"꿈을 찾아 여행 떠나기",ses:14,desc:"다양한 직업 세계를 알아보고, 내가 관심 있는 직업을 깊이 탐색해 봅니다."},
+  {name:"길을 만드는 우리",ses:9,desc:"나의 진로를 설계하고, 꿈을 이루기 위한 실천 계획을 세웁니다."}]},
+/* === 매체문해 (단계별 4개 패키지, 매체유형 구성) === */
+{id:"media-a",theme:"media",media:true,level:1,title:"뉴스 매체와 친해지기",total:32,
+ character:"‘책쓰샘’과 함께하는 교과 탐구 뉴스 읽기",items:[
+  {name:"신문 기사로 뉴스 읽기",ses:16,desc:"친숙한 주제를 가지고 재구성한 신문 기사를 읽으며 교과 내용과 실생활을 연결합니다."},
+  {name:"카드 뉴스로 시사 읽기",ses:10,desc:"그림과 매칭된 짧은 글에서 다양한 시사 정보를 찾으며 문해력을 기릅니다."},
+  {name:"통계 자료·인포그래픽으로 정보 읽기",ses:6,desc:"그래프와 시각 자료로 구성된 뉴스를 읽으며 통계 자료와 인포그래픽 정보를 이해합니다."}]},
+{id:"media-b",theme:"media",media:true,level:2,title:"뉴스 매체에서 핵심 찾기",total:32,
+ character:"‘책쓰샘’과 함께하는 교과 탐구 뉴스 읽기",items:[
+  {name:"신문 기사로 뉴스 읽기",ses:16,desc:"신문 기사에서 사실과 핵심 내용을 찾아 교과 개념과 연결해 봅니다."},
+  {name:"카드 뉴스로 시사 읽기",ses:12,desc:"카드 뉴스의 구성 흐름을 이해하며 교과와 관련된 시사 내용을 쉽게 파악합니다."},
+  {name:"통계 자료·인포그래픽으로 정보 읽기",ses:4,desc:"그래프와 시각 자료를 활용해 정보를 비교하고 교과 내용과 연결해 해석하는 능력을 기릅니다."}]},
+{id:"media-c",theme:"media",media:true,level:3,title:"뉴스 매체 깊게 읽기",total:32,
+ character:"‘책쓰샘’과 함께하는 교과 탐구 뉴스 읽기",items:[
+  {name:"신문 기사로 뉴스 읽기",ses:24,desc:"다양한 분야의 신문 기사를 읽고 기사 내용의 흐름과 배경을 깊이 있게 분석합니다."},
+  {name:"카드 뉴스로 시사 읽기",ses:3,desc:"카드 뉴스로 전체 내용의 맥락을 살피고, 정보 간의 연결을 추론하는 힘을 기릅니다."},
+  {name:"통계 자료·인포그래픽으로 정보 읽기",ses:5,desc:"다양한 자료를 분석해 변화의 흐름을 읽고 교과 내용과 연계하여 의미를 해석하는 능력을 기릅니다."}]},
+{id:"media-d",theme:"media",media:true,level:4,title:"뉴스 매체 읽고 해석하기",total:32,
+ character:"‘책쓰샘’과 함께하는 교과 탐구 뉴스 읽기",items:[
+  {name:"신문 기사로 뉴스 읽기",ses:24,desc:"교과 개념을 활용해 신문 기사에서 다루는 다양한 내용을 비판적으로 해석합니다."},
+  {name:"카드 뉴스로 시사 읽기",ses:6,desc:"그림과 짧은 글 속 정보를 분석하여 시사 이슈를 여러 시각에서 해석하는 능력을 기릅니다."},
+  {name:"통계 자료·인포그래픽으로 정보 읽기",ses:2,desc:"그래프나 시각 자료 등을 언어로 전환하며, 해석하고 판단하는 데이터 문해력을 기릅니다."}]},
+];
+
+/* ---------- 학년군·자료유형: 주제표에 없는 정보라 임시 배정(추후 실데이터로 교체) ---------- */
+const PKG_GRADES={ "civic-a":[3],"civic-b":[5], "eco-a":[3],"eco-b":[5],
+  "digital-a":[3],"digital-b":[5], "econ-a":[5],"econ-b":[5], "career-a":[5],
+  "media-a":[3],"media-b":[3],"media-c":[5],"media-d":[5] };
+PACKAGES.forEach(p=>{ p.grades=PKG_GRADES[p.id]||[3,5]; p.mats=["guide","sheet","ppt"]; });
+
+/* ---------- 차시 분량 버킷 (하위 프로젝트 차시 기준) ---------- */
+const VOLS=[
+  {id:"s",n:"⭐ 짧게 (1~9차시)",  test:n=>n<=9},
+  {id:"m",n:"보통 (10~15차시)",   test:n=>n>=10&&n<=15},
+  {id:"l",n:"길게 (16차시~)",     test:n=>n>=16},
+];
+const GRADES=[{id:3,n:"3~4학년"},{id:5,n:"5~6학년"}];
+const RTYPE={guide:{n:"지도안",i:"📋"}, sheet:{n:"활동지",i:"📝"}, ppt:{n:"PPT",i:"📊"}};
+const gradeTxt=g=>g.map(x=>x===1?"1~2":x===3?"3~4":"5~6").join("·")+"학년";
+const MATS = "📋 지도안 · 📝 활동지 · 📊 PPT 제공";
+
+/* ---------- 상태 ---------- */
+let activeCat="all";
+let filter={grade:new Set(),vol:new Set(),type:new Set()};
+let query="";
+let openMap=null;          // 펼친 패키지 id
+let cart=[];               // {pid, idx}
+
+/* ---------- 유틸 ---------- */
+const pkgOf=id=>PACKAGES.find(p=>p.id===id);
+const unitLabel=(p,i)=> p.media ? "매체" : ("프로젝트 "+(i+1));
+function estHours(ses){ return Math.max(1,Math.round(ses*40/60)); }   // 1차시=40분 기준
+function fmtH(ses){ return estHours(ses)+"시간"; }
+
+/* ---------- 역량 카테고리 칩 (상단) ---------- */
+function renderCats(){
+  let html=catChip({id:"all",short:"📚 전체",hex:"#6366f1"});
+  THEMES.forEach(t=>{ if(t.guide) return; html+=catChip(t); });
+  document.getElementById("fCat").innerHTML=html;
+  const gb=document.getElementById("guideBtn"); if(gb) gb.classList.toggle("on", activeCat==="guide");
+}
+function catChip(t){
+  const on=activeCat===t.id;
+  const style=on?`style="background:${t.hex};border-color:${t.hex};color:#fff"`:"";
+  const sw=t.id==="all"?"":`<span class="sw" style="background:${on?'#fff':t.hex}"></span>`;
+  return `<button class="chip" ${style} onclick="selectCat('${t.id}')">${sw}${t.short||t.name}</button>`;
+}
+function selectCat(id){ activeCat=id; openMap=null; renderCats(); renderGrid(); }
+
+/* ---------- 필터 칩 (학년군·차시분량·자료유형) ---------- */
+function renderFilterChips(){
+  document.getElementById("fGrade").innerHTML = GRADES.map(g=>
+    `<button class="chip ${filter.grade.has(g.id)?'on':''}" onclick="toggleF('grade',${g.id})">${g.n}</button>`).join("");
+  document.getElementById("fVol").innerHTML = VOLS.map(v=>
+    `<button class="chip ${filter.vol.has(v.id)?'on':''}" onclick="toggleF('vol','${v.id}')">${v.n}</button>`).join("");
+  document.getElementById("fType").innerHTML = Object.entries(RTYPE).map(([k,v])=>
+    `<button class="chip ${filter.type.has(k)?'on':''}" onclick="toggleF('type','${k}')">${v.i} ${v.n}</button>`).join("");
+}
+function toggleF(kind,val){ const s=filter[kind]; s.has(val)?s.delete(val):s.add(val); renderFilterChips(); renderGrid(); }
+function resetFilters(){ filter={grade:new Set(),vol:new Set(),type:new Set()}; query=""; document.getElementById("q").value=""; renderFilterChips(); renderGrid(); }
+
+/* ---------- 필터링 ---------- */
+function matches(p){
+  if(activeCat!=="all" && p.theme!==activeCat) return false;
+  if(filter.grade.size){ if(![...filter.grade].some(g=>p.grades.includes(g))) return false; }
+  if(filter.type.size){ if(![...filter.type].some(t=>p.mats.includes(t))) return false; }
+  if(filter.vol.size){ const ok=[...filter.vol].some(id=>{const v=VOLS.find(x=>x.id===id); return p.items.some(it=>v.test(it.ses));});
+    if(!ok) return false; }
+  if(query){ const q=query.toLowerCase();
+    const hay=(p.title+p.character+themeMap[p.theme].name+p.items.map(i=>i.name+i.desc).join("")).toLowerCase();
+    if(!hay.includes(q)) return false; }
+  return true;
+}
+
+/* ---------- 색상 음영 ---------- */
+function shade(hex){const n=parseInt(hex.slice(1),16);let r=(n>>16)-26,g=((n>>8)&255)-22,b=(n&255)-18;
+  r=Math.max(0,r);g=Math.max(0,g);b=Math.max(0,b);return`#${((r<<16)|(g<<8)|b).toString(16).padStart(6,'0')}`;}
+
+/* ---------- 카드 그리드 ---------- */
+function renderGrid(){
+  const grid=document.getElementById("grid");
+  if(activeCat==="guide"){ document.getElementById("rcount").textContent=0; grid.innerHTML=guidePanel(); return; }
+  const list=PACKAGES.filter(matches);
+  document.getElementById("rcount").textContent=list.length;
+  if(!list.length){ grid.innerHTML=`<div class="empty">조건에 맞는 주제가 없어요.<br>필터를 조정해 보세요.</div>`; return; }
+  let html="";
+  list.forEach(p=>{
+    const t=themeMap[p.theme];
+    if(openMap===p.id){ html+=renderMap(p,t); return; }
+    const lv = p.media? `<span class="badge accent">수준 ${p.level}단계</span>`:"";
+    html+=`<div class="card" style="--accent:${t.hex};--soft:${t.soft}">
+      <div class="thumb" style="background:linear-gradient(135deg,${t.hex},${shade(t.hex)})">
+        <span class="tband" style="background:${shade(t.hex)}"></span>
+        <span class="emoji">${t.emoji}</span>
+        <span class="pill">${gradeTxt(p.grades)}</span>
+      </div>
+      <div class="card-body">
+        <span class="theme-tag" style="color:${t.hex}">${t.emoji} ${t.short}</span>
+        <h3>${p.title}</h3>
+        <p class="tagline">${p.character}</p>
+        <div class="badges">
+          <span class="badge">${gradeTxt(p.grades)}</span>
+          <span class="badge">${p.media?'매체':'프로젝트'} ${p.items.length}개</span>
+          <span class="badge">총 ${p.total}차시</span>${lv}
+        </div>
+        <p class="mats">${MATS}</p>
+        <div class="start-hint">🔰 여기서 시작 — ${p.media?'':'프로젝트 1 '}「${p.items[0].name}」 (${p.items[0].ses}차시)</div>
+        <div class="card-foot">
+          <button class="btn" onclick="addItem('${p.id}',0)">시작 프로젝트만 담기</button>
+          <button class="btn primary" onclick="toggleMap('${p.id}')">구성 살펴보기 ▾</button>
+        </div>
+      </div>
+    </div>`;
+  });
+  grid.innerHTML=html;
+}
+
+/* ---------- 구성 맵 (펼침) ---------- */
+function renderMap(p,t){
+  const unit=p.media?"코스":"프로젝트";
+  const items=p.items.map((it,i)=>{
+    const added=inCart(p.id,i);
+    return `<div class="sess ${added?'added':''}">
+      <div class="sess-top"><span class="sno">${unitLabel(p,i)}</span>
+        ${i===0?'<span class="startflag">🔰 시작</span>':''}</div>
+      <h4>${it.name}</h4>
+      <p class="goal">${it.desc}</p>
+      <div class="sess-meta"><span class="rtype">⏱ ${it.ses}차시</span><span>약 ${fmtH(it.ses)}</span></div>
+      <button class="add ${added?'added':''}" onclick="toggleItem('${p.id}',${i})">${added?'✓ 담음':'+ 담기'}</button>
+    </div>`;
+  }).join("");
+  return `<div class="map" style="--accent:${t.hex};--soft:${t.soft}">
+    <div class="map-head">
+      <div class="mh-emoji" style="background:${t.hex}">${t.emoji}</div>
+      <div><span class="theme-tag" style="color:${t.hex}">${t.short}${p.media?' · 수준 '+p.level+'단계':''}</span>
+        <h3>${p.title} <span style="font-size:14px;color:#94a3b8">· 총 ${p.total}차시</span></h3>
+        <p>${p.character}</p></div>
+      <button class="map-close" onclick="toggleMap('${p.id}')">✕</button>
+    </div>
+    <div class="ops">
+      <div class="ops-txt">
+        <div class="ops-t">⏰ 부담 없이 시작하세요</div>
+        <div class="ops-d">${p.total}차시 전체를 다 하지 않아도 괜찮아요. 아래에서 필요한 ${unit}만 골라 담아 운영할 수 있어요.</div>
+      </div>
+      <button class="op" onclick="addPkg('${p.id}')">패키지 전체 담기 (${p.total}차시)</button>
+    </div>
+    <div class="sess-grid">${items}</div>
+  </div>`;
+}
+function toggleMap(id){ openMap=openMap===id?null:id; renderGrid();
+  if(openMap===id) setTimeout(()=>document.querySelector('.map')?.scrollIntoView({behavior:'smooth',block:'center'}),60); }
+
+/* ---------- 장바구니 ---------- */
+function inCart(pid,idx){ return cart.some(c=>c.pid===pid&&c.idx===idx); }
+function toggleItem(pid,idx){ inCart(pid,idx)? cart=cart.filter(c=>!(c.pid===pid&&c.idx===idx)) : cart.push({pid,idx});
+  syncCart(); renderGrid(); }
+function addItem(pid,idx){ if(!inCart(pid,idx)) cart.push({pid,idx}); syncCart(); renderGrid(); flash(); }
+function addPkg(pid){ pkgOf(pid).items.forEach((_,i)=>{ if(!inCart(pid,i)) cart.push({pid,idx:i}); }); syncCart(); renderGrid(); flash(); }
+function clearCart(){ cart=[]; syncCart(); renderGrid(); }
+
+function sumSes(){ return cart.reduce((a,c)=>a+pkgOf(c.pid).items[c.idx].ses,0); }
+function syncCart(){
+  const ses=sumSes();
+  document.getElementById("cartCount").textContent=cart.length;
+  document.getElementById("dCount").textContent=cart.length;
+  document.getElementById("dSes").textContent=ses+"차시";
+  document.getElementById("dTime").textContent=fmtH(ses);
+  document.getElementById("dock").classList.toggle("show",cart.length>0);
+}
+function flash(){ const b=document.getElementById("cartCount"); b.animate([{transform:'scale(1)'},{transform:'scale(1.5)'},{transform:'scale(1)'}],{duration:300}); }
+
+/* ---------- 모달 ---------- */
+function openCart(){
+  const el=document.getElementById("cartList");
+  if(!cart.length){ el.innerHTML=`<div class="tl-empty">아직 담은 프로젝트가 없어요.<br>카드의 「구성 살펴보기」에서 프로젝트를 담아 보세요.</div>`; }
+  else{
+    const byP={}; cart.forEach(c=>{(byP[c.pid]=byP[c.pid]||[]).push(c.idx);});
+    let html="";
+    Object.entries(byP).forEach(([pid,idxs])=>{
+      const p=pkgOf(pid),t=themeMap[p.theme];
+      html+=`<div style="margin-bottom:14px"><div style="font-weight:800;font-size:14px;color:${t.hex};margin-bottom:6px">${t.emoji} ${p.title}</div>`;
+      idxs.sort((a,b)=>a-b).forEach(i=>{ const it=p.items[i];
+        html+=`<div style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid #f1f4f9">
+          <span class="sno" style="background:${t.hex}">${unitLabel(p,i)}</span>
+          <span style="flex:1">${it.name} <span style="color:#9aa3b2;font-size:12px">· ${it.ses}차시</span></span>
+          <button class="rm" onclick="toggleItem('${pid}',${i});openCart();">삭제</button></div>`; });
+      html+=`</div>`;
+    });
+    html+=`<div class="total-line"><span>총 ${cart.length}개 프로젝트</span><b>${sumSes()}차시 · 약 ${fmtH(sumSes())}</b></div>`;
+    el.innerHTML=html;
+  }
+  document.getElementById("cartModal").classList.add("show");
+}
+function openTimetable(){
+  const el=document.getElementById("ttBody");
+  if(!cart.length){ el.innerHTML=`<div class="tl-empty">담은 프로젝트가 없어요.</div>`; }
+  else{
+    let html=`<div class="tl">`;
+    cart.forEach((c,n)=>{ const p=pkgOf(c.pid),it=p.items[c.idx],t=themeMap[p.theme];
+      html+=`<div class="tl-item" style="--accent:${t.hex}">
+        <div class="tt">${n+1}. ${it.name}</div>
+        <div class="td"><span>${t.emoji} ${themeMap[p.theme].short} · ${p.title}</span><span>⏱ ${it.ses}차시</span><span>약 ${fmtH(it.ses)}</span></div>
+      </div>`; });
+    const ses=sumSes(), weeks=Math.ceil(ses/2);
+    html+=`</div><div class="total-line"><span>총 ${cart.length}개 프로젝트 · ${ses}차시</span><b>약 ${fmtH(ses)}</b></div>`;
+    html+=`<div class="plan-note">📌 주 2차시로 운영하면 약 <b>${weeks}주</b> 분량이에요. (1차시 40분 기준 약 ${fmtH(ses)})<br>한 학기(약 17주) 안에서 운영하려면 ${ses>34?'프로젝트 수를 줄이거나 분량이 짧은 프로젝트를 함께 고려해 보세요.':'여유 있게 운영할 수 있어요.'}</div>`;
+    el.innerHTML=html;
+  }
+  document.getElementById("ttModal").classList.add("show");
+}
+function closeModal(id){ document.getElementById(id).classList.remove("show"); }
+
+/* ---------- 안내 패널 ---------- */
+function guidePanel(){
+  return `<div class="map" style="--accent:#6366f1;--soft:#eef0fe;grid-column:1/-1">
+    <div class="map-head">
+      <div class="mh-emoji" style="background:#6366f1">📘</div>
+      <div><span class="theme-tag" style="color:#6366f1">학교자율시간 안내</span>
+        <h3>이 대시보드, 이렇게 쓰세요</h3>
+        <p>역량으로 고르고 → 구성을 살펴보고 → 필요한 프로젝트만 담아 운영 계획을 완성합니다.</p></div>
+    </div>
+    <div class="sess-grid" style="margin-top:6px">
+      <div class="sess"><div class="sess-top"><span class="sno">1</span></div>
+        <h4>🎯 역량으로 고르기</h4><p class="goal">위에서 키우고 싶은 6가지 역량 중 하나를 고르거나, 차시 분량 필터로 좁히세요.</p></div>
+      <div class="sess"><div class="sess-top"><span class="sno">2</span></div>
+        <h4>🔎 주제 살펴보기</h4><p class="goal">카드의 한 줄 성격과 배지로 패키지를 파악하고, 「구성 살펴보기」로 3개 프로젝트를 미리 봅니다.</p></div>
+      <div class="sess"><div class="sess-top"><span class="sno">3</span></div>
+        <h4>⏰ 부담 없이 시작</h4><p class="goal">28~33차시 전체를 다 안 해도 됩니다. 프로젝트 하나(8~16차시)만 골라 시작하세요.</p></div>
+      <div class="sess"><div class="sess-top"><span class="sno">4</span></div>
+        <h4>📅 운영 계획 완성</h4><p class="goal">아래 「수업 구성」에서 차시를 확인하고 「운영 계획 생성」으로 학기 운영안을 만듭니다.</p></div>
+    </div>
+    <div class="ops" style="margin-top:18px">
+      <div class="ops-txt">
+        <div class="ops-t">💡 학교자율시간이란?</div>
+        <div class="ops-d">2022 개정 교육과정에서 학교가 지역과 학생의 특성에 맞춰 자율적으로 편성·운영하는 시간입니다. 한 학기 단위의 주제 중심 프로젝트로, 학생의 삶과 연계한 깊이 있는 배움을 지향합니다.</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- 검색 ---------- */
+document.getElementById("q").addEventListener("input",e=>{ query=e.target.value.trim(); openMap=null; renderGrid(); });
+
+/* ---------- 초기화 ---------- */
+renderCats(); renderFilterChips(); renderGrid(); syncCart();
+</script>
+</body>
+</html>
